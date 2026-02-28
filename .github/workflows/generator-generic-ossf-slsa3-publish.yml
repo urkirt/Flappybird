@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flappy Bird - GitHub Pages</title>
+    <style>
+        body { margin: 0; overflow: hidden; display: flex; justify-content: center; align-items: center; height: 100vh; background: #222; font-family: Arial, sans-serif; }
+        canvas { border: 4px solid #fff; background: #70c5ce; box-shadow: 0 0 20px rgba(0,0,0,0.5); }
+        .instructions { position: absolute; top: 10px; color: white; text-align: center; pointer-events: none; }
+    </style>
+</head>
+<body>
+
+    <div class="instructions">
+        <h1>Flappy Bird</h1>
+        <p>Press <b>Space</b> or <b>Click</b> to Jump</p>
+    </div>
+    <canvas id="gameCanvas" width="320" height="480"></canvas>
+
+<script>
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+// Game constants
+const gravity = 0.25;
+const jump = -4.5;
+const pipeWidth = 50;
+const pipeGap = 120;
+
+// Game state
+let birdY = 200;
+let birdVelocity = 0;
+let pipes = [];
+let score = 0;
+let frame = 0;
+let gameOver = false;
+
+function createPipe() {
+    let topHeight = Math.random() * (canvas.height - pipeGap - 100) + 50;
+    pipes.push({ x: canvas.width, top: topHeight });
+}
+
+function resetGame() {
+    birdY = 200;
+    birdVelocity = 0;
+    pipes = [];
+    score = 0;
+    frame = 0;
+    gameOver = false;
+    loop();
+}
+
+function loop() {
+    if (gameOver) return;
+
+    // 1. Logic
+    birdVelocity += gravity;
+    birdY += birdVelocity;
+
+    if (frame % 90 === 0) createPipe();
+
+    pipes.forEach((pipe, i) => {
+        pipe.x -= 2;
+        
+        // Collision Detection
+        if (pipe.x < 40 + 20 && pipe.x + pipeWidth > 40) {
+            if (birdY < pipe.top || birdY > pipe.top + pipeGap) {
+                gameOver = true;
+            }
+        }
+
+        if (pipe.x === 40) score++;
+        if (pipe.x + pipeWidth < 0) pipes.splice(i, 1);
+    });
+
+    if (birdY > canvas.height || birdY < 0) gameOver = true;
+
+    // 2. Drawing
+    ctx.fillStyle = "#70c5ce"; // Sky
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    ctx.fillStyle = "#f4d03f"; // Bird
+    ctx.fillRect(40, birdY, 20, 20);
+
+    ctx.fillStyle = "#2ecc71"; // Pipes
+    pipes.forEach(pipe => {
+        ctx.fillRect(pipe.x, 0, pipeWidth, pipe.top);
+        ctx.fillRect(pipe.x, pipe.top + pipeGap, pipeWidth, canvas.height);
+    });
+
+    ctx.fillStyle = "white";
+    ctx.font = "24px Arial";
+    ctx.fillText(`Score: ${score}`, 10, 30);
+
+    if (gameOver) {
+        ctx.fillStyle = "rgba(0,0,0,0.5)";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = "white";
+        ctx.textAlign = "center";
+        ctx.fillText("GAME OVER", canvas.width/2, canvas.height/2);
+        ctx.font = "16px Arial";
+        ctx.fillText("Click to Restart", canvas.width/2, canvas.height/2 + 40);
+        return;
+    }
+
+    frame++;
+    requestAnimationFrame(loop);
+}
+
+// Controls
+const triggerJump = () => {
+    if (gameOver) resetGame();
+    else birdVelocity = jump;
+};
+
+window.addEventListener('keydown', (e) => { if (e.code === 'Space') triggerJump(); });
+canvas.addEventListener('mousedown', triggerJump);
+
+loop();
+</script>
+</body>
+</html>
